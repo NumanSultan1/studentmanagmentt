@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Course;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -14,47 +15,69 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Seed only the System Administrator account
-        User::updateOrCreate(
-            ['email' => 'admin@example.com'],
-            [
-                'name' => 'System Administrator',
-                'password' => Hash::make('password'),
-                'role' => 'admin',
-                'phone' => '+1 (555) 019-2834',
-                'address' => '123 University Ave, Boston, MA',
-                'bio' => 'Lead administrator of the student management portal.',
-            ]
-        );
+        // 1. Admin account: credentials come from the environment, never from the code.
+        $adminEmail = config('app.admin_email');
+        $adminPassword = config('app.admin_password');
 
-        // Seed a demo Student account
-        User::updateOrCreate(
-            ['email' => 'student@example.com'],
-            [
-                'name' => 'Jane Student',
-                'password' => Hash::make('password'),
-                'role' => 'student',
-                'phone' => '+1 (555) 012-3456',
-                'address' => '456 College Rd, Boston, MA',
-                'bio' => 'Software engineering major currently in my 2nd semester.',
-            ]
-        );
+        if (! empty($adminPassword)) {
+            User::updateOrCreate(
+                ['email' => $adminEmail],
+                [
+                    'name' => 'System Administrator',
+                    'password' => Hash::make($adminPassword),
+                    'role' => 'admin',
+                ]
+            );
+        } elseif (! User::where('email', $adminEmail)->exists()) {
+            if (app()->environment('production')) {
+                $this->command?->warn('ADMIN_PASSWORD is not set, so no admin account was created.');
+            } else {
+                // Local development only: create the admin with a random password and print it once.
+                $generated = Str::password(16);
+                User::create([
+                    'name' => 'System Administrator',
+                    'email' => $adminEmail,
+                    'password' => Hash::make($generated),
+                    'role' => 'admin',
+                ]);
+                $this->command?->info("Created local admin {$adminEmail} with password: {$generated}");
+            }
+        }
 
-        \App\Models\Student::updateOrCreate(
-            ['email' => 'student@example.com'],
-            [
-                'name' => 'Jane Student',
-                'phone' => '+1 (555) 012-3456',
-                'address' => '456 College Rd, Boston, MA',
-                'department' => 'Software Engineering',
-                'semester' => '2nd',
-            ]
-        );
+        // Demo student account, only when SEED_DEMO_DATA=true and never in production.
+        if (config('app.seed_demo_data') && ! app()->environment('production')) {
+            $demoPassword = Str::password(16);
+            User::updateOrCreate(
+                ['email' => 'student@example.com'],
+                [
+                    'name' => 'Jane Student',
+                    'password' => Hash::make($demoPassword),
+                    'role' => 'student',
+                    'phone' => '+1 (555) 012-3456',
+                    'address' => '456 College Rd, Boston, MA',
+                    'bio' => 'Software engineering major currently in my 2nd semester.',
+                ]
+            );
+            $this->command?->info("Demo student student@example.com password: {$demoPassword}");
+
+            \App\Models\Student::updateOrCreate(
+                ['email' => 'student@example.com'],
+                [
+                    'name' => 'Jane Student',
+                    'phone' => '+1 (555) 012-3456',
+                    'address' => '456 College Rd, Boston, MA',
+                    'department' => 'Software Engineering',
+                    'semester' => '2nd',
+                ]
+            );
+        }
 
         // 2. Seed a few clean sample courses categorized by Semester to demonstrate the new portal layout
-        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
-        Course::truncate();
-        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
+        // Only add sample courses to an empty table, so real courses survive restarts.
+        if (Course::exists()) {
+            return;
+        }
+
         $sampleCourses = [
             [
                 'title' => 'Programming Fundamentals (Python)',

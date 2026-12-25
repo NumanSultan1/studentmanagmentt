@@ -65,13 +65,23 @@ php artisan serve    # in another
 ```
 Open http://localhost:8000.
 
-The seeder creates a demo admin and a demo student (see `database/seeders/DatabaseSeeder.php`). Change these passwords before deploying anywhere public.
+### Admin account
+The seeder never uses a password from the code. Before running `php artisan migrate --seed`, set these in `.env`:
+
+```env
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=choose-a-strong-password
+SEED_DEMO_DATA=true   # optional, local only: adds a demo student with a random password
+```
+
+If `ADMIN_PASSWORD` is empty on your own computer, the seeder creates the admin with a random password and prints it once in the terminal. In production it skips the admin until you set `ADMIN_PASSWORD`.
 
 ### With Docker
 ```bash
 docker build -t student-management .
-docker run -p 8080:80 student-management
+docker run -p 8080:80 -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD=your-strong-password student-management
 ```
+The image runs with `APP_ENV=production` and `APP_DEBUG=false`. On Render, add `ADMIN_EMAIL` and `ADMIN_PASSWORD` as environment variables.
 
 ## 👤 Author
 **Syed Numan Shah**, BS Computer Science, COMSATS University Islamabad (Wah Campus)

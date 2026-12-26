@@ -42,6 +42,8 @@ RUN composer install --optimize-autoloader --no-dev
 # Automatically set up .env file and SQLite for Render
 RUN cp .env.example .env \
     && sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env \
+    && sed -i 's/^APP_ENV=.*/APP_ENV=production/' .env \
+    && sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' .env \
     && php artisan key:generate --force
 
 # Install Node dependencies and build assets

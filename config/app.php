@@ -123,4 +123,21 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Seeded Accounts
+    |--------------------------------------------------------------------------
+    |
+    | Credentials for the admin account the database seeder creates. Set
+    | ADMIN_PASSWORD in your environment; it is never stored in the code.
+    | Demo accounts are only seeded when SEED_DEMO_DATA is true.
+    |
+    */
+
+    'admin_email' => env('ADMIN_EMAIL', 'admin@example.com'),
+
+    'admin_password' => env('ADMIN_PASSWORD'),
+
+    'seed_demo_data' => (bool) env('SEED_DEMO_DATA', false),
+
 ];
